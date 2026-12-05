@@ -22,6 +22,14 @@ metadata:
 spec:
   podMetricsEndpoints:
   - port: healthz
+{{- if .Values.deploy.sidecars.aio.enabled }}
+{{- range $key := tuple "disk" "nas" "oss" "local" "bmcpfs" "ens" }}
+  {{- $val := index $.Values.csi $key }}
+  {{- if and $val.enabled $val.controller.enabled }}
+  - port: {{ $key }}-aio-http
+  {{- end }}
+{{- end }}
+{{- else }}
 {{- if and .Values.csi.disk.enabled .Values.csi.disk.controller.enabled }}
   - port: disk-p-http
   - port: disk-a-http
@@ -47,6 +55,7 @@ spec:
 {{- if and .Values.csi.ens.enabled .Values.csi.ens.controller.enabled }}
   - port: ens-p-http
   - port: ens-a-http
+{{- end }}
 {{- end }}
 {{ if .Values.volumeSnapshot.controller.enabled }}
   - port: snap-con-http

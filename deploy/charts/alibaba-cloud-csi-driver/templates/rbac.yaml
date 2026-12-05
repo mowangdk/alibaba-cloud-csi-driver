@@ -144,6 +144,14 @@ rules:
   - apiGroups: ["storage.k8s.io"]
     resources: ["volumeattributesclasses"]
     verbs: ["get", "list", "watch"]
+{{- if .Values.deploy.sidecars.aio.enabled }}
+# For csi-sidecars (AIO): the attacher watches CSIDriver objects to decide
+# whether to fetch node info; without get/list/watch its informer cache sync
+# blocks forever and node handling silently never starts.
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["csidrivers"]
+    verbs: ["get", "list", "watch"]
+{{- end }}
 ---
 kind: ClusterRoleBinding
 apiVersion: rbac.authorization.k8s.io/v1

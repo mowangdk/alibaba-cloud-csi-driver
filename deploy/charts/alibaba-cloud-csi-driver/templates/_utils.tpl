@@ -76,6 +76,80 @@
 {{- end -}}
 {{- end -}}
 
+{{- /*
+Combined csi-sidecars (AIO) container replacing the standalone external
+attacher/provisioner/resizer/snapshotter sidecars of one driver. Enabled by
+deploy.sidecars.aio.enabled. Call with (dict "root" $ "driver" "disk" "port" 8080).
+The process shares one --timeout/--worker-threads across provisioner and
+attacher, so the values below take the max of the standalone sidecars.
+*/ -}}
+{{- define "aioSidecar" -}}
+{{- $root := .root -}}
+{{- $driver := .driver -}}
+{{- $controllers := list "provisioner" "resizer" -}}
+{{- if has $driver (list "disk" "oss" "bmcpfs" "ens") -}}
+{{- $controllers = prepend $controllers "attacher" -}}
+{{- end -}}
+{{- if eq $driver "disk" -}}
+{{- $controllers = append $controllers "snapshotter" -}}
+{{- end -}}
+{{- $fstype := "ext4" -}}
+{{- if eq $driver "nas" }}{{ $fstype = "nfs" }}{{ else if eq $driver "oss" }}{{ $fstype = "ossfs" }}{{ else if eq $driver "bmcpfs" }}{{ $fstype = "bmcpfs" }}{{ end -}}
+{{- $workers := 32 -}}
+{{- if eq $driver "disk" }}{{ $workers = 1200 }}{{ else if eq $driver "bmcpfs" }}{{ $workers = 256 }}{{ end -}}
+- name: csi-sidecars-{{ $driver }}
+  image: {{ include "imageSpec" (list $root.Values "csiSidecars") }}
+  args:
+    - --csi-address=/csi/csi.sock
+    - --controllers={{ $controllers | join "," }}
+    - --http-endpoint=:{{ .port }}
+    - --leader-election=true
+    - --v=5
+    - --logging-format={{ $root.Values.logging.format }}
+    - --kube-api-qps=1000
+    - --kube-api-burst=2000
+    - --worker-threads={{ $workers }}
+    - --timeout=150s
+    - --retry-interval-start=500ms
+    - --provisioner-volume-name-prefix={{ $driver }}
+    - --provisioner-default-fstype={{ $fstype }}
+    - --provisioner-extra-create-metadata=true
+    - --resizer-handle-volume-inuse-error=false
+{{- if or (eq $driver "disk") (eq $driver "local") (eq $driver "ens") }}
+    - --provisioner-strict-topology=true
+{{- end }}
+{{- if eq $driver "disk" }}
+    # Pass pv/pvc name to ControllerModifyVolume so the driver can keep the
+    # disktype label / volume-topology annotation on the PV in sync.
+    - --resizer-extra-modify-metadata
+    - --feature-gates=CSIVolumeGroupSnapshot=true
+    - --snapshotter-snapshot-name-prefix=alibabacloud-disk
+    - --snapshotter-groupsnapshot-name-prefix=alibabacloud-disk
+    - --snapshotter-extra-create-metadata=true
+{{- end }}
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+  ports:
+    - containerPort: {{ .port }}
+      name: {{ $driver }}-aio-http
+      protocol: TCP
+  livenessProbe:
+    httpGet:
+      path: /healthz/leader-election
+      port: {{ $driver }}-aio-http
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+  volumeMounts:
+    - name: {{ $driver }}-provisioner-dir
+      mountPath: /csi
+{{- end -}}
+
 {{- define "nasNeedsOidcProxyCA" -}}
 {{- $needs := false -}}
 {{- range .tokenRequests -}}
