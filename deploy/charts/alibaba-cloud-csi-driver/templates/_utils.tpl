@@ -80,13 +80,21 @@
 Combined csi-sidecars (AIO) container replacing the standalone external
 attacher/provisioner/resizer/snapshotter sidecars of one driver. Enabled by
 deploy.sidecars.aio.enabled. Call with (dict "root" $ "driver" "disk" "port" 8080).
-The process shares one --timeout/--worker-threads across provisioner and
-attacher, so the values below take the max of the standalone sidecars.
+The process shares one --attacher-timeout/--attacher-worker-threads across
+provisioner and attacher, so the values below take the max of the standalone
+sidecars.
 */ -}}
 {{- define "aioSidecar" -}}
 {{- $root := .root -}}
 {{- $driver := .driver -}}
-{{- $controllers := list "provisioner" "resizer" -}}
+{{- /* Match the standalone sidecar set exactly: oss has no resizer. The OSS
+controller socket serves no csi.v1.Node service, and the AIO resizer treats
+the Unimplemented NodeGetCapabilities as fatal (the standalone resizer is
+simply not deployed for oss), so enabling it here would crash-loop. */ -}}
+{{- $controllers := list "provisioner" -}}
+{{- if ne $driver "oss" -}}
+{{- $controllers = append $controllers "resizer" -}}
+{{- end -}}
 {{- if has $driver (list "disk" "oss" "bmcpfs" "ens") -}}
 {{- $controllers = prepend $controllers "attacher" -}}
 {{- end -}}
@@ -108,8 +116,8 @@ attacher, so the values below take the max of the standalone sidecars.
     - --logging-format={{ $root.Values.logging.format }}
     - --kube-api-qps=1000
     - --kube-api-burst=2000
-    - --worker-threads={{ $workers }}
-    - --timeout=150s
+    - --attacher-worker-threads={{ $workers }}
+    - --attacher-timeout=150s
     - --retry-interval-start=500ms
     - --provisioner-volume-name-prefix={{ $driver }}
     - --provisioner-default-fstype={{ $fstype }}
@@ -142,6 +150,12 @@ attacher, so the values below take the max of the standalone sidecars.
     httpGet:
       path: /healthz/leader-election
       port: {{ $driver }}-aio-http
+    # The combined process only serves HTTP after winning the consolidated
+    # Lease AND taking over every legacy Lease. A cold migration takes over a
+    # minute (each legacy Lease is held for its renew deadline before release),
+    # during which the port is not bound yet. Tolerate ~5min of startup.
+    periodSeconds: 10
+    failureThreshold: 30
   securityContext:
     allowPrivilegeEscalation: false
     readOnlyRootFilesystem: true

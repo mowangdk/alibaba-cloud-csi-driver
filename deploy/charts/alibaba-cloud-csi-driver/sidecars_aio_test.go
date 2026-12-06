@@ -55,7 +55,7 @@ func TestAIOEnabledReplacesStandaloneSidecars(t *testing.T) {
 	}{
 		"disk":   {"attacher,provisioner,resizer,snapshotter", ":8080", "ext4"},
 		"nas":    {"provisioner,resizer", ":8090", "nfs"},
-		"oss":    {"attacher,provisioner,resizer", ":8100", "ossfs"},
+		"oss":    {"attacher,provisioner", ":8100", "ossfs"},
 		"local":  {"provisioner,resizer", ":8110", "ext4"},
 		"bmcpfs": {"attacher,provisioner,resizer", ":8120", "bmcpfs"},
 		"ens":    {"attacher,provisioner,resizer", ":8130", "ext4"},
@@ -93,7 +93,7 @@ func TestAIOEnabledReplacesStandaloneSidecars(t *testing.T) {
 
 	disk := container(t, deployment.Template.Spec, "csi-sidecars-disk")
 	for _, arg := range []string{
-		"--worker-threads=1200", "--timeout=150s",
+		"--attacher-worker-threads=1200", "--attacher-timeout=150s",
 		"--provisioner-strict-topology=true", "--resizer-extra-modify-metadata",
 		"--feature-gates=CSIVolumeGroupSnapshot=true",
 		"--snapshotter-snapshot-name-prefix=alibabacloud-disk",
