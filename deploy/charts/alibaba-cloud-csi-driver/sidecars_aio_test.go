@@ -81,10 +81,8 @@ func TestAIOEnabledReplacesStandaloneSidecars(t *testing.T) {
 		if len(c.Ports) != 1 || c.Ports[0].Name != driver+"-aio-http" {
 			t.Errorf("%s: unexpected ports %v", driver, c.Ports)
 		}
-		if c.LivenessProbe == nil || c.LivenessProbe.HTTPGet == nil ||
-			c.LivenessProbe.HTTPGet.Path != "/healthz/leader-election" ||
-			c.LivenessProbe.HTTPGet.Port.StrVal != driver+"-aio-http" {
-			t.Errorf("%s: unexpected liveness probe %+v", driver, c.LivenessProbe)
+		if c.LivenessProbe != nil || c.ReadinessProbe != nil {
+			t.Errorf("%s: standby replicas never bind the HTTP port; HTTP probes must be absent, got liveness=%+v readiness=%+v", driver, c.LivenessProbe, c.ReadinessProbe)
 		}
 		if len(c.VolumeMounts) != 1 || c.VolumeMounts[0].Name != driver+"-provisioner-dir" || c.VolumeMounts[0].MountPath != "/csi" {
 			t.Errorf("%s: unexpected mounts %v", driver, c.VolumeMounts)

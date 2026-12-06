@@ -146,16 +146,13 @@ simply not deployed for oss), so enabling it here would crash-loop. */ -}}
     - containerPort: {{ .port }}
       name: {{ $driver }}-aio-http
       protocol: TCP
-  livenessProbe:
-    httpGet:
-      path: /healthz/leader-election
-      port: {{ $driver }}-aio-http
-    # The combined process only serves HTTP after winning the consolidated
-    # Lease AND taking over every legacy Lease. A cold migration takes over a
-    # minute (each legacy Lease is held for its renew deadline before release),
-    # during which the port is not bound yet. Tolerate ~5min of startup.
-    periodSeconds: 10
-    failureThreshold: 30
+  # No HTTP probes: unlike the standalone sidecars (which bind their HTTP
+  # port on every replica and answer /healthz/leader-election even when not
+  # leading), the combined process binds its port only after winning the
+  # consolidated Lease AND taking over every legacy Lease. Standby replicas
+  # never bind it, so any HTTP probe would fail forever: liveness would kill
+  # them in a loop, readiness would keep them unready and deadlock rollouts.
+  # The leader's health is still scraped via the {{ $driver }}-aio-http port.
   securityContext:
     allowPrivilegeEscalation: false
     readOnlyRootFilesystem: true
