@@ -62,7 +62,7 @@ func TestAIOEnabledReplacesStandaloneSidecars(t *testing.T) {
 	}
 	for driver, w := range want {
 		c := container(t, deployment.Template.Spec, "csi-sidecars-"+driver)
-		if !strings.Contains(c.Image, "csi-sidecars:") {
+		if !strings.Contains(c.Image, "acs/kubernetes-csi:") {
 			t.Errorf("%s: unexpected image %s", driver, c.Image)
 		}
 		for _, arg := range []string{

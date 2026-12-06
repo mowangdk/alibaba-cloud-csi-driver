@@ -199,7 +199,7 @@ images:
   # Combined attacher+provisioner+resizer+snapshotter image used when
   # deploy.sidecars.aio.enabled is true.
   csiSidecars:
-    repo: test-public/csi-sidecars
+    repo: acs/kubernetes-csi
     tag: "v0.1.0"
   externalSnapshotController:
     repo: acs/snapshot-controller
