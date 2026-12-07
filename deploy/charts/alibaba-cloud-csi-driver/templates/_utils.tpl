@@ -86,7 +86,7 @@ socket serves no Node service. */ -}}
 {{- if ne $driver "oss" -}}
 {{- $controllers = append $controllers "resizer" -}}
 {{- end -}}
-{{- if has $driver (list "disk" "oss" "bmcpfs" "ens") -}}
+{{- if has $driver (list "disk" "oss" "bmcpfs") -}}
 {{- $controllers = prepend $controllers "attacher" -}}
 {{- end -}}
 {{- if eq $driver "disk" -}}
@@ -114,7 +114,7 @@ socket serves no Node service. */ -}}
     - --provisioner-default-fstype={{ $fstype }}
     - --provisioner-extra-create-metadata=true
     - --resizer-handle-volume-inuse-error=false
-{{- if or (eq $driver "disk") (eq $driver "local") (eq $driver "ens") }}
+{{- if eq $driver "disk" }}
     - --provisioner-strict-topology=true
 {{- end }}
 {{- if eq $driver "disk" }}

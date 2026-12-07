@@ -151,8 +151,9 @@ deploy:
     idKey: id # the key of AccessKey id in the k8s Secret
     secretKey: secret # the key of AccessKey secret in the k8s Secret
 
-  # Run the external sidecars of each driver as one combined csi-sidecars
-  # (AIO) container instead of the standalone per-controller sidecars.
+  # Run the external sidecars of disk/nas/oss/bmcpfs as one combined
+  # csi-sidecars (AIO) container per driver. local and ens keep their
+  # standalone sidecars.
   sidecars:
     aio:
       enabled: false

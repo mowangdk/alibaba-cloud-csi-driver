@@ -65,7 +65,7 @@ variant_args+=(
 # explicitly: with the default drivers, and with all drivers enabled.
 variant_args+=(
     "--set deploy.sidecars.aio.enabled=true"
-    "--set deploy.sidecars.aio.enabled=true --set csi.local.enabled=true --set csi.bmcpfs.enabled=true --set csi.ens.enabled=true"
+    "--set deploy.sidecars.aio.enabled=true --set csi.bmcpfs.enabled=true --set csi.local.enabled=true --set csi.ens.enabled=true"
 )
 
 # Rendered once up front, because the namespaces to create are read out of the

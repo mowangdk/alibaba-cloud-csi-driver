@@ -39,14 +39,20 @@ func TestAIODisabledKeepsStandaloneSidecars(t *testing.T) {
 func TestAIOEnabledReplacesStandaloneSidecars(t *testing.T) {
 	deployment := aioDeployment(t, "--set", "deploy.sidecars.aio.enabled=true",
 		"--set", "csi.local.enabled=true", "--set", "csi.bmcpfs.enabled=true", "--set", "csi.ens.enabled=true")
+	// local and ens keep their standalone sidecars even with AIO enabled.
+	keep := []string{"external-snapshot-controller",
+		"external-local-provisioner", "external-local-resizer",
+		"external-ens-provisioner", "external-ens-attacher"}
 	for _, c := range deployment.Template.Spec.Containers {
-		if strings.HasPrefix(c.Name, "external-") && c.Name != "external-snapshot-controller" {
+		if strings.HasPrefix(c.Name, "external-") && !slices.Contains(keep, c.Name) {
 			t.Fatalf("standalone sidecar %s must be replaced by AIO", c.Name)
 		}
 	}
 	// The csi-plugin controller and cluster-wide snapshot-controller stay.
 	container(t, deployment.Template.Spec, "csi-provisioner")
-	container(t, deployment.Template.Spec, "external-snapshot-controller")
+	for _, name := range keep {
+		container(t, deployment.Template.Spec, name)
+	}
 
 	want := map[string]struct {
 		controllers string
@@ -56,9 +62,7 @@ func TestAIOEnabledReplacesStandaloneSidecars(t *testing.T) {
 		"disk":   {"attacher,provisioner,resizer,snapshotter", ":8080", "ext4"},
 		"nas":    {"provisioner,resizer", ":8090", "nfs"},
 		"oss":    {"attacher,provisioner", ":8100", "ossfs"},
-		"local":  {"provisioner,resizer", ":8110", "ext4"},
 		"bmcpfs": {"attacher,provisioner,resizer", ":8120", "bmcpfs"},
-		"ens":    {"attacher,provisioner,resizer", ":8130", "ext4"},
 	}
 	for driver, w := range want {
 		c := container(t, deployment.Template.Spec, "csi-sidecars-"+driver)
