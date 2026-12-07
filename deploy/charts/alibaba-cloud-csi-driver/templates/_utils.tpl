@@ -76,21 +76,12 @@
 {{- end -}}
 {{- end -}}
 
-{{- /*
-Combined csi-sidecars (AIO) container replacing the standalone external
-attacher/provisioner/resizer/snapshotter sidecars of one driver. Enabled by
-deploy.sidecars.aio.enabled. Call with (dict "root" $ "driver" "disk" "port" 8080).
-The process shares one --attacher-timeout/--attacher-worker-threads across
-provisioner and attacher, so the values below take the max of the standalone
-sidecars.
-*/ -}}
+{{- /* One combined csi-sidecars (AIO) container per driver. The controllers
+match the standalone sidecar set; oss has no resizer because its controller
+socket serves no Node service. */ -}}
 {{- define "aioSidecar" -}}
 {{- $root := .root -}}
 {{- $driver := .driver -}}
-{{- /* Match the standalone sidecar set exactly: oss has no resizer. The OSS
-controller socket serves no csi.v1.Node service, and the AIO resizer treats
-the Unimplemented NodeGetCapabilities as fatal (the standalone resizer is
-simply not deployed for oss), so enabling it here would crash-loop. */ -}}
 {{- $controllers := list "provisioner" -}}
 {{- if ne $driver "oss" -}}
 {{- $controllers = append $controllers "resizer" -}}
@@ -127,8 +118,6 @@ simply not deployed for oss), so enabling it here would crash-loop. */ -}}
     - --provisioner-strict-topology=true
 {{- end }}
 {{- if eq $driver "disk" }}
-    # Pass pv/pvc name to ControllerModifyVolume so the driver can keep the
-    # disktype label / volume-topology annotation on the PV in sync.
     - --resizer-extra-modify-metadata
     - --feature-gates=CSIVolumeGroupSnapshot=true
     - --snapshotter-snapshot-name-prefix=alibabacloud-disk
@@ -146,13 +135,8 @@ simply not deployed for oss), so enabling it here would crash-loop. */ -}}
     - containerPort: {{ .port }}
       name: {{ $driver }}-aio-http
       protocol: TCP
-  # No HTTP probes: unlike the standalone sidecars (which bind their HTTP
-  # port on every replica and answer /healthz/leader-election even when not
-  # leading), the combined process binds its port only after winning the
-  # consolidated Lease AND taking over every legacy Lease. Standby replicas
-  # never bind it, so any HTTP probe would fail forever: liveness would kill
-  # them in a loop, readiness would keep them unready and deadlock rollouts.
-  # The leader's health is still scraped via the {{ $driver }}-aio-http port.
+  # No HTTP probes: the process binds its HTTP port only after acquiring the
+  # lease, so probes on standby replicas would fail forever.
   securityContext:
     allowPrivilegeEscalation: false
     readOnlyRootFilesystem: true

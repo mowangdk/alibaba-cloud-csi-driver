@@ -151,10 +151,8 @@ deploy:
     idKey: id # the key of AccessKey id in the k8s Secret
     secretKey: secret # the key of AccessKey secret in the k8s Secret
 
-  # Run the external attacher/provisioner/resizer/snapshotter sidecars of each
-  # driver as one combined csi-sidecars (AIO) container per driver, built from
-  # the kubernetes-csi adaptor-main branch. When false, the chart renders the
-  # standalone per-controller sidecars as before.
+  # Run the external sidecars of each driver as one combined csi-sidecars
+  # (AIO) container instead of the standalone per-controller sidecars.
   sidecars:
     aio:
       enabled: false
@@ -196,8 +194,7 @@ images:
   externalSnapshotter:
     repo: acs/csi-snapshotter
     tag: "v8.5.1-aliyun"
-  # Combined attacher+provisioner+resizer+snapshotter image used when
-  # deploy.sidecars.aio.enabled is true.
+  # Combined sidecar image, used when deploy.sidecars.aio.enabled is true.
   csiSidecars:
     repo: acs/kubernetes-csi
     tag: "v0.1.0"
