@@ -93,6 +93,11 @@ func TestAIOEnabledReplacesStandaloneSidecars(t *testing.T) {
 		}
 	}
 
+	snapctl := container(t, deployment.Template.Spec, "external-snapshot-controller")
+	if !strings.Contains(snapctl.Image, "acs/aio-snapshot-controller:") {
+		t.Errorf("unexpected snapshot-controller image %s", snapctl.Image)
+	}
+
 	disk := container(t, deployment.Template.Spec, "csi-sidecars-disk")
 	for _, arg := range []string{
 		"--attacher-worker-threads=1200", "--attacher-timeout=150s",

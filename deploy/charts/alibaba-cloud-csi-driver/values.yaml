@@ -202,6 +202,11 @@ images:
   externalSnapshotController:
     repo: acs/snapshot-controller
     tag: "v8.5.1-aliyun"
+  # Snapshot controller from the same assembly as the AIO image, used when
+  # deploy.sidecars.aio.enabled is true.
+  aioSnapshotController:
+    repo: acs/aio-snapshot-controller
+    tag: "3569427"
   pluginRegistrar:
     repo: acs/csi-node-driver-registrar
     tag: "v2.17.0-aliyun"

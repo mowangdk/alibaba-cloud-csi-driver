@@ -370,7 +370,11 @@ spec:
 {{- end }}
 {{ if .Values.volumeSnapshot.controller.enabled }}
         - name: external-snapshot-controller
+{{- if .Values.deploy.sidecars.aio.enabled }}
+          image: {{ include "imageSpec" (list .Values "aioSnapshotController") }}
+{{- else }}
           image: {{ include "imageSpec" (list .Values "externalSnapshotController") }}
+{{- end }}
           resources:
             requests:
               cpu: 10m
