@@ -653,8 +653,16 @@ func getDiskVolumeOptions(
 	if requestGB < MinimumDiskSizeInGB {
 		switch strings.ToLower(volOptions["volumeSizeAutoAvailable"]) {
 		case "yes", "true", "1":
-			klog.Infof("CreateVolume: volume size was less than allowed limit. Setting request Size to %vGB. volumeSizeAutoAvailable is set.", MinimumDiskSizeInGB)
-			requestGB = MinimumDiskSizeInGB
+			minGB := int64(MinimumDiskSizeInGB)
+			for _, attempt := range generateCreateAttempts(diskVolArgs) {
+				if m := GetSizeRange(attempt.Category, attempt.PerformanceLevel).Min; m > 0 && m < minGB {
+					minGB = m
+				}
+			}
+			if requestGB < minGB {
+				klog.Infof("CreateVolume: volume size was less than allowed limit. Setting request Size to %vGB. volumeSizeAutoAvailable is set.", minGB)
+				requestGB = minGB
+			}
 		}
 	}
 	diskVolArgs.RequestGB = requestGB

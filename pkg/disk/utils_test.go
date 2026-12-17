@@ -521,6 +521,33 @@ func TestGetDiskVolumeOptions(t *testing.T) {
 	assert.Equal(t, int64(10<<30), opts.DataCache.Size.Value())
 }
 
+func TestGetDiskVolumeOptionsSizeAutoAvailable(t *testing.T) {
+	cases := []struct {
+		name      string
+		params    map[string]string
+		requestGB int64
+		wantGB    int64
+	}{
+		{"agenticDiskKeeps1Gi", map[string]string{"type": "cloud_agentic_disk", "volumeSizeAutoAvailable": "true"}, 1, 1},
+		{"essdPL0Keeps1Gi", map[string]string{"type": "cloud_essd", "performanceLevel": "PL0", "volumeSizeAutoAvailable": "true"}, 1, 1},
+		{"ssdBumpedTo20Gi", map[string]string{"type": "cloud_ssd", "volumeSizeAutoAvailable": "true"}, 1, 20},
+		{"agenticDiskWithoutOption", map[string]string{"type": "cloud_agentic_disk"}, 1, 1},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			params := map[string]string{"zoneId": "cn-beijing-i"}
+			maps.Copy(params, c.params)
+			req := &csi.CreateVolumeRequest{
+				CapacityRange: &csi.CapacityRange{RequiredBytes: c.requestGB * GBSIZE},
+				Parameters:    params,
+			}
+			opts, err := getDiskVolumeOptions(req, testMetadata, &record.FakeRecorder{}, "")
+			assert.NoError(t, err)
+			assert.Equal(t, c.wantGB, opts.RequestGB)
+		})
+	}
+}
+
 func lingjunTopoReq(worker, hpnZone string) *csi.TopologyRequirement {
 	seg := map[string]string{}
 	if worker != "" {
